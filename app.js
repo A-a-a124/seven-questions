@@ -25,6 +25,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // clips are fetched whole, so a move never stalls half way
 const cache = {};
 const load = n => cache[n] || (cache[n] = fetch(Q + n + '.mp4').then(r => { if (!r.ok) throw n; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { delete cache[n]; return Q + n + '.mp4'; }));
+// same as load, but tells the visitor when the wait is noticeable
+const need = async n => { const t = setTimeout(() => { $('#wait').hidden = false; }, 450); try { return await load(n); } finally { clearTimeout(t); $('#wait').hidden = true; } };
 const warm = async l => { for (const n of l) await load(n); };
 
 // plays one clip above whatever is on screen; its last frame stays visible
@@ -48,13 +50,13 @@ function fill(i) {
 }
 async function arrive(i) { at = i; fill(i); mode('door'); busy = false; scrollTo(0, 0); warm([i < 6 && 'step-' + i, 'leave-' + i, i > 0 && 'pets-' + (i - 1)].filter(Boolean)); }
 async function enter(i) {
-  if (busy || at >= 0) return; busy = true; const ch = hover != i; showHome(i); mode('home move'); const l = load('enter-' + i); await Promise.all([Mood.settle(), ch && wait(380), l]); mode('move'); scrollTo(0, 0); await play('enter-' + i, doorPic(i)); await arrive(i);
+  if (busy || at >= 0) return; busy = true; const ch = hover != i; showHome(i); mode('home move'); const l = need('enter-' + i); await Promise.all([Mood.settle(), ch && wait(380), l]); mode('move'); scrollTo(0, 0); await play('enter-' + i, doorPic(i)); await arrive(i);
 }
 async function leave() {
-  if (busy || at < 0) return; Brief.close(); busy = true; const i = at; mode('move'); await load('leave-' + i); await wait(250); showHome(i); await play('leave-' + i, homePic(i)); at = -1; mode('home'); await wait(80); if (cur) cur.remove(); cur = null; busy = false;
+  if (busy || at < 0) return; Brief.close(); busy = true; const i = at; mode('move'); await need('leave-' + i); await wait(250); showHome(i); await play('leave-' + i, homePic(i)); at = -1; mode('home'); await wait(80); if (cur) cur.remove(); cur = null; busy = false;
 }
 async function step(d) {
-  const i = at, j = i + d; if (busy || i < 0 || j < 0 || j > 6) return; Brief.close(); busy = true; mode('move'); const n = d > 0 ? 'step-' + i : 'pets-' + j; await load(n); await wait(250); await play(n, doorPic(j)); await arrive(j);
+  const i = at, j = i + d; if (busy || i < 0 || j < 0 || j > 6) return; Brief.close(); busy = true; mode('move'); const n = d > 0 ? 'step-' + i : 'pets-' + j; await need(n); await wait(250); await play(n, doorPic(j)); await arrive(j);
 }
 // tour: every door in turn, then back; any input stops it
 function stopTour() { touring++; $('#tour').textContent = 'Play tour'; }

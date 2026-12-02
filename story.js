@@ -33,7 +33,7 @@ const Brief = (() => {
 })();
 
 async function farewell() {
-  if (busy) return; stopTour(); if (at >= 0) { Brief.close(); await leave(); } busy = true; showHome(3); await Promise.all([Mood.settle(), load('bye'), wait(380)]);
+  if (busy) return; stopTour(); if (at >= 0) { Brief.close(); await leave(); } busy = true; showHome(3); await Promise.all([Mood.settle(), need('bye'), wait(380)]);
   const w = $('#words'), card = $('#end'); mode('film bye'); $('#skip').textContent = 'Skip'; $('#skip').hidden = still; let last = '';
   await play('bye', 'media/bye.jpg', t => { const l = BYE.find(b => t >= b[0] && t < b[1]), s = l ? l[2] : ''; if (s != last) { last = s; if (s) w.textContent = s; w.classList.toggle('on', !!s); } });
   w.classList.remove('on'); $('#skip').hidden = true; card.querySelector('h2').textContent = BYE_END[0]; card.querySelector('p').textContent = BYE_END[1]; card.querySelector('b').textContent = BYE_END[2]; mode('film bye ended'); card.inert = false; card.querySelector('button').focus({ preventScroll: true });
