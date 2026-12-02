@@ -24,7 +24,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // clips are fetched whole, so a move never stalls half way
 const cache = {};
-const load = n => cache[n] || (cache[n] = fetch(Q + n + '.mp4').then(r => { if (!r.ok) throw n; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { delete cache[n]; return Q + n + '.mp4'; }));
+// the two long films start while they are still downloading
+const stream = n => new Promise(res => { const v = document.createElement('video'); v.muted = v.playsInline = true; v.preload = 'auto'; v.oncanplaythrough = v.onerror = () => { v.oncanplaythrough = v.onerror = null; res(v); }; v.src = Q + n + '.mp4'; v.load(); });
+const load = n => cache[n] || (n == 'intro' || n == 'bye') && (cache[n] = stream(n)) || (cache[n] = fetch(Q + n + '.mp4').then(r => { if (!r.ok) throw n; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { delete cache[n]; return Q + n + '.mp4'; }));
 // same as load, but tells the visitor when the wait is noticeable
 const need = async n => { const t = setTimeout(() => { $('#wait').hidden = false; }, 450); try { return await load(n); } finally { clearTimeout(t); $('#wait').hidden = true; } };
 const warm = async l => { for (const n of l) await load(n); };
@@ -33,7 +35,7 @@ const warm = async l => { for (const n of l) await load(n); };
 async function play(n, fallback, tick) {
   const old = cur;
   if (still) { const m = new Image(); m.alt = ''; m.src = fallback; await m.decode().catch(() => {}); $('#vids').append(m); cur = m; if (old) old.remove(); return; }
-  const v = document.createElement('video'); v.muted = v.playsInline = true; v.preload = 'auto'; v.style.opacity = 0; v.src = await load(n); $('#vids').append(v);
+  const got = await load(n), v = got.play ? got : document.createElement('video'); if (got.play) delete cache[n]; else { v.muted = v.playsInline = true; v.preload = 'auto'; v.src = got; } v.style.opacity = 0; $('#vids').append(v);
   const ok = await new Promise(res => {
     let shown = false; const show = () => { if (shown) return; shown = true; v.style.opacity = 1; cur = v; if (old) setTimeout(() => old.remove(), 60); };
     v.requestVideoFrameCallback ? v.requestVideoFrameCallback(show) : v.addEventListener('timeupdate', show, { once: true });
@@ -67,7 +69,7 @@ async function tour() {
 }
 async function film() {
   mode('film'); $('#skip').hidden = still; showHome(3); if (!still) await play('intro', homePic(3)); $('#skip').hidden = true; mode('home'); await wait(80); if (cur) cur.remove(); cur = null;
-  warm([...[3, 2, 4, 1, 5, 0, 6].map(i => 'enter-' + i), 'bye']);
+  warm([3, 2, 4, 1, 5, 0, 6].map(i => 'enter-' + i));
 }
 
 D.forEach(([q], i) => {
