@@ -28,14 +28,14 @@ const load = n => cache[n] || (cache[n] = fetch(Q + n + '.mp4').then(r => { if (
 const warm = async l => { for (const n of l) await load(n); };
 
 // plays one clip above whatever is on screen; its last frame stays visible
-async function play(n, fallback) {
+async function play(n, fallback, tick) {
   const old = cur;
   if (still) { const m = new Image(); m.alt = ''; m.src = fallback; await m.decode().catch(() => {}); $('#vids').append(m); cur = m; if (old) old.remove(); return; }
   const v = document.createElement('video'); v.muted = v.playsInline = true; v.preload = 'auto'; v.style.opacity = 0; v.src = await load(n); $('#vids').append(v);
   const ok = await new Promise(res => {
     let shown = false; const show = () => { if (shown) return; shown = true; v.style.opacity = 1; cur = v; if (old) setTimeout(() => old.remove(), 60); };
     v.requestVideoFrameCallback ? v.requestVideoFrameCallback(show) : v.addEventListener('timeupdate', show, { once: true });
-    v.addEventListener('playing', () => Mood.cue(n), { once: true }); v.onended = () => { show(); res(true); }; v.onerror = () => res(false); v.play().catch(() => res(false)); skipNow = () => { if (v.duration) v.currentTime = v.duration - .02; };
+    v.addEventListener('playing', () => Mood.cue(n), { once: true }); if (tick) { const f = () => { tick(v.currentTime); if (!v.ended && v.isConnected) requestAnimationFrame(f); }; f(); } v.onended = () => { show(); res(true); }; v.onerror = () => res(false); v.play().catch(() => res(false)); skipNow = () => { if (v.duration) v.currentTime = v.duration - .02; };
   });
   if (!ok) { const m = new Image(); m.alt = ''; m.src = fallback; await m.decode().catch(() => {}); $('#vids').append(m); v.remove(); if (old) old.remove(); cur = m; }
 }
@@ -44,29 +44,28 @@ const doorPic = i => `media/door-${i}.jpg`, homePic = i => `media/home-${i}.jpg`
 
 function fill(i) {
   const [q, n, t, u] = D[i], p = $('#panel'), local = u.startsWith('..'); p.querySelector('.num').textContent = '0' + (i + 1); p.querySelector('h2').textContent = q; p.querySelector('h3').textContent = n; p.querySelector('.txt').textContent = t;
-  const a = p.querySelector('.open'); a.href = u; a.setAttribute('aria-label', 'Open ' + n + ' in a new tab'); a.hidden = local && online; p.querySelector('.where').textContent = local ? online ? 'Not published online yet' : 'Opens the copy saved on this computer' : 'Opens in a new tab'; $('#prev').disabled = i == 0; $('#next').disabled = i == 6;
+  const a = p.querySelector('a.open'); a.href = u; a.setAttribute('aria-label', 'Open ' + n + ' in a new tab'); a.hidden = local && online; p.querySelector('.where').textContent = local ? online ? 'Not published online yet' : 'Opens the copy saved on this computer' : 'Opens in a new tab'; $('#prev').disabled = i == 0; $('#next').disabled = i == 6;
 }
 async function arrive(i) { at = i; fill(i); mode('door'); busy = false; scrollTo(0, 0); warm([i < 6 && 'step-' + i, 'leave-' + i, i > 0 && 'pets-' + (i - 1)].filter(Boolean)); }
 async function enter(i) {
   if (busy || at >= 0) return; busy = true; const ch = hover != i; showHome(i); mode('home move'); const l = load('enter-' + i); await Promise.all([Mood.settle(), ch && wait(380), l]); mode('move'); scrollTo(0, 0); await play('enter-' + i, doorPic(i)); await arrive(i);
 }
 async function leave() {
-  if (busy || at < 0) return; busy = true; const i = at; mode('move'); await load('leave-' + i); await wait(250); showHome(i); await play('leave-' + i, homePic(i)); at = -1; mode('home'); await wait(80); if (cur) cur.remove(); cur = null; busy = false;
+  if (busy || at < 0) return; Brief.close(); busy = true; const i = at; mode('move'); await load('leave-' + i); await wait(250); showHome(i); await play('leave-' + i, homePic(i)); at = -1; mode('home'); await wait(80); if (cur) cur.remove(); cur = null; busy = false;
 }
 async function step(d) {
-  const i = at, j = i + d; if (busy || i < 0 || j < 0 || j > 6) return; busy = true; mode('move'); const n = d > 0 ? 'step-' + i : 'pets-' + j; await load(n); await wait(250); await play(n, doorPic(j)); await arrive(j);
+  const i = at, j = i + d; if (busy || i < 0 || j < 0 || j > 6) return; Brief.close(); busy = true; mode('move'); const n = d > 0 ? 'step-' + i : 'pets-' + j; await load(n); await wait(250); await play(n, doorPic(j)); await arrive(j);
 }
 // tour: every door in turn, then back; any input stops it
 function stopTour() { touring++; $('#tour').textContent = 'Play tour'; }
 async function tour() {
   if ($('#tour').textContent != 'Play tour') return stopTour(); const id = ++touring, go = () => id == touring; $('#tour').textContent = 'Stop tour';
   while (busy && go()) await wait(100); if (!go()) return; if (at < 0) await enter(0);
-  while (go()) { await wait(4800); if (!go()) return; if (at == 6) { await leave(); break; } await step(1); }
-  if (go()) stopTour();
+  Brief.close(); while (go()) { await wait(4800); if (!go()) return; if (at == 6) { stopTour(); return farewell(); } await step(1); }
 }
 async function film() {
   mode('film'); $('#skip').hidden = still; showHome(3); if (!still) await play('intro', homePic(3)); $('#skip').hidden = true; mode('home'); await wait(80); if (cur) cur.remove(); cur = null;
-  warm([3, 2, 4, 1, 5, 0, 6].map(i => 'enter-' + i));
+  warm([...[3, 2, 4, 1, 5, 0, 6].map(i => 'enter-' + i), 'bye']);
 }
 
 D.forEach(([q], i) => {
@@ -78,7 +77,8 @@ const sound = v => { Mood.set(v); $('#snd').textContent = v ? 'Sound on' : 'Soun
 $('#full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
 document.addEventListener('fullscreenchange', () => { $('#full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
 addEventListener('keydown', e => {
-  if (B.classList.contains('boot') || e.ctrlKey || e.metaKey || e.altKey) return; if (B.classList.contains('film')) { if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') skipNow(); return; }
+  if (B.classList.contains('boot') || e.ctrlKey || e.metaKey || e.altKey) return; if (B.classList.contains('ended')) return; if (B.classList.contains('film')) { if (e.key == 'Escape' || e.key == 'Enter' || e.key == ' ') skipNow(); return; }
+  if (Brief.on) { if (Brief.key(e.key)) e.preventDefault(); return; }
   const k = e.key, home = at < 0; if (/^[1-7]$/.test(k) && home) { stopTour(); enter(k - 1); } else if (k == 'ArrowRight' || k == 'ArrowLeft') { stopTour(); const d = k == 'ArrowRight' ? 1 : -1; home ? busy || showHome(Math.max(0, Math.min(6, hover + d))) : step(d); } else if (k == 'Enter' && home && e.target == B) { stopTour(); enter(hover); } else if (k == 'Escape' && !home) { stopTour(); leave(); }
 });
 (async () => {

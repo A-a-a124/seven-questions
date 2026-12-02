@@ -77,3 +77,60 @@ footer { position: fixed; left: 22px; bottom: 24px; font-size: 13px; color: var(
   .boot footer { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } }
+
+/* brief beside the door */
+.acts { display: flex; flex-wrap: wrap; gap: .7cqw; }
+.open.alt { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--gold); }
+.open.alt:hover { background: rgba(255, 197, 107, .14); }
+#vids { transition: transform .7s cubic-bezier(.6, 0, .2, 1); transform-origin: 100% 50%; }
+.reading #vids { transform: translateX(14%); }
+.reading #homes { visibility: hidden; }
+.reading #prev, .reading #next, .reading #tour, body:not(.home) #bye { display: none; }
+.reading #panel { opacity: 0; visibility: hidden; }
+.reading #pic::after { opacity: 0; }
+#brief { position: absolute; z-index: 2; left: 2.2cqw; top: 2.2cqw; width: 59cqw; height: 51.8cqw; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: rgba(6, 9, 15, .96); border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px; opacity: 0; visibility: hidden; transform: translateX(-3%); transition: opacity .4s, transform .6s cubic-bezier(.2, .7, .2, 1), visibility .4s; }
+.reading #brief { opacity: 1; visibility: visible; transform: none; }
+#brief header, #brief footer { position: static; display: flex; align-items: center; gap: 12px; padding: 10px 16px; color: var(--ink); font-size: 14px; }
+#brief .who { color: var(--gold); font-size: 16px; font-weight: 600; }
+#brief .count { margin-right: auto; color: var(--dim); font-variant-numeric: tabular-nums; }
+#brief .slide { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; padding: 0 16px; }
+#brief .media { display: grid; min-height: 0; gap: 12px; background: #000; border-radius: 5px; overflow: hidden; }
+#brief .media.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: none; }
+#brief .media.rows { grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1fr); }
+#brief .media > * { width: 100%; height: 100%; min-height: 0; min-width: 0; }
+#brief .pic { padding: 0; border: 0; background: #0a0d13; cursor: zoom-in; }
+#brief .pic img, #brief video { display: block; width: 100%; height: 100%; object-fit: contain; }
+#brief h2 { margin: 1.1cqw 0 .3cqw; font-size: max(19px, 2cqw); line-height: 1.2; font-weight: 600; text-wrap: balance; }
+#brief .slide p { margin: 0 0 .5cqw; max-width: 64em; font-size: max(14px, 1.18cqw); line-height: 1.5; color: #d5dce3; min-height: 3em; }
+#brief .last { align-content: center; grid-template-rows: auto auto; padding: 0 5cqw; }
+#brief .last h2 { font-size: max(24px, 2.9cqw); margin-bottom: 2cqw; }
+#brief dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 1.5cqw 2.6cqw; margin: 0; font-size: max(15px, 1.45cqw); line-height: 1.5; }
+#brief dt { color: var(--gold); font-weight: 600; } #brief dd { margin: 0; }
+#brief .dots { display: flex; flex-wrap: wrap; justify-content: center; flex: 1; }
+#brief .dots button { width: 20px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+#brief .dots button::before { content: ""; display: block; width: 8px; height: 8px; margin: auto; border-radius: 50%; background: rgba(255, 255, 255, .3); }
+#brief .dots [aria-current=true]::before { background: var(--gold); }
+#brief footer .open { padding: 8px 14px; font-size: 14px; }
+.reading > footer { visibility: hidden; }
+#zoom { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 16px 16px 34px; border: 0; background: rgba(2, 3, 6, .97); cursor: zoom-out; }
+#zoom img { width: 100%; height: 100%; object-fit: contain; } #zoom span { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font-size: 13px; color: var(--dim); }
+
+/* farewell */
+#words { position: absolute; left: 8%; right: 8%; bottom: 10.5%; margin: 0; text-align: center; font-size: max(17px, 2.9cqw); line-height: 1.25; font-weight: 400; color: #fff; text-shadow: 0 0 1.6cqw #000, 0 .1cqw .5cqw #000; opacity: 0; transition: opacity .9s; pointer-events: none; }
+.bye #words.on { opacity: 1; }
+#end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5cqw; padding: 0 12%; text-align: center; background: rgba(2, 3, 6, .66); opacity: 0; visibility: hidden; transition: opacity 2.2s, visibility 2.2s; }
+.ended #end { opacity: 1; visibility: visible; }
+#end h2 { margin: 0; font-size: max(28px, 5cqw); font-weight: 600; } #end p { margin: 0; max-width: 34em; font-size: max(14px, 1.6cqw); line-height: 1.5; color: #e7dccb; text-wrap: balance; } #end b { font-size: max(16px, 1.9cqw); font-weight: 600; color: var(--gold); } #end button { margin-top: 1.6cqw; }
+.bye > footer { visibility: hidden; }
+
+@media (max-aspect-ratio: 1/1) {
+  .acts { gap: 10px; }
+  .reading #vids { transform: none; }
+  .reading #bar { display: none; }
+  #brief { position: fixed; z-index: 6; inset: 0; width: auto; height: 100dvh; border: 0; border-radius: 0; background: #06090f; transform: none; }
+  #brief .slide { grid-template-rows: auto auto auto; align-content: start; overflow: auto; }
+  #brief .media { min-height: 0; } #brief .media.two, #brief .media.rows { grid-template: none / minmax(0, 1fr); } #brief .media > * { height: auto; max-height: 58dvh; } #brief .pic img, #brief video { height: auto; max-height: 58dvh; }
+  #brief h2 { margin: 16px 0 6px; font-size: 22px; } #brief .slide p { font-size: 16px; } #brief .last { padding: 18px 20px; align-content: start; } #brief .last h2 { margin: 10px 0 22px; font-size: 26px; } #brief dl { grid-template-columns: 1fr; gap: 4px; font-size: 16px; } #brief dd { margin-bottom: 14px; }
+  #brief footer { flex-wrap: wrap; padding-bottom: 18px; } #brief .dots { order: -1; flex: 1 1 100%; } #brief footer .ghost, #brief footer .open { flex: 1; text-align: center; }
+  #words, #end { bottom: auto; } #words { top: 43vw; } #end { height: 56.25vw; gap: 8px; padding: 0 6%; } #end h2 { font-size: 24px; } #end p { font-size: 13px; } #end button { margin: 0; padding: 7px 12px; }
+}
