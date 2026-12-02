@@ -24,12 +24,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // clips are fetched whole, so a move never stalls half way
 const cache = {};
-// the two long films start while they are still downloading
-const stream = n => new Promise(res => { const v = document.createElement('video'); v.muted = v.playsInline = true; v.preload = 'auto'; v.oncanplaythrough = v.onerror = () => { v.oncanplaythrough = v.onerror = null; res(v); }; v.src = Q + n + '.mp4'; v.load(); });
+// the two long films start while they are still downloading; the farewell first collects 12 seconds so it never stalls
+const stream = n => new Promise(res => { const v = document.createElement('video'); v.muted = v.playsInline = true; v.preload = 'auto'; let ready = false; const ok = () => { clearInterval(t); v.oncanplaythrough = v.onsuspend = v.onerror = null; res(v); }, t = setInterval(() => { const b = v.buffered; if (ready && (n != 'bye' || b.length && b.end(b.length - 1) >= 12 || performance.now() - ready > 12000)) ok(); }, 100); v.onerror = ok; v.oncanplaythrough = () => { ready = ready || performance.now(); }; v.onsuspend = () => { if (ready) ok(); }; v.src = Q + n + '.mp4'; v.load(); });
 const load = n => cache[n] || (n == 'intro' || n == 'bye') && (cache[n] = stream(n)) || (cache[n] = fetch(Q + n + '.mp4').then(r => { if (!r.ok) throw n; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { delete cache[n]; return Q + n + '.mp4'; }));
 // same as load, but tells the visitor when the wait is noticeable
 const need = async n => { const t = setTimeout(() => { $('#wait').hidden = false; }, 450); try { return await load(n); } finally { clearTimeout(t); $('#wait').hidden = true; } };
-const warm = async l => { for (const n of l) await load(n); };
+const warm = async l => { for (const n of l) { while (B.classList.contains('bye')) await wait(500); await load(n); } };
 
 // plays one clip above whatever is on screen; its last frame stays visible
 async function play(n, fallback, tick) {
@@ -69,7 +69,7 @@ async function tour() {
 }
 async function film() {
   mode('film'); $('#skip').hidden = still; showHome(3); if (!still) await play('intro', homePic(3)); $('#skip').hidden = true; mode('home'); await wait(80); if (cur) cur.remove(); cur = null;
-  warm([3, 2, 4, 1, 5, 0, 6].map(i => 'enter-' + i));
+  warm([...[3, 2, 4, 1, 5, 0, 6].map(i => 'enter-' + i), 'bye']);
 }
 
 D.forEach(([q], i) => {
